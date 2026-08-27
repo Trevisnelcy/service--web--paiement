@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulaire de Paiement & Météo</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f9; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+        .card { background: #fff; padding: 25px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 100%; max-width: 400px; margin-bottom: 20px; }
+        
+        /* Style du bloc Météo */
+        .weather-card { background: linear-gradient(135deg, #00b4db, #0083b0); color: white; border-radius: 10px; padding: 15px; text-align: center; width: 100%; max-width: 400px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 15px; box-sizing: border-box; }
+        .weather-card h3 { margin: 0 0 5px 0; font-size: 18px; }
+        .weather-info { font-size: 24px; font-weight: bold; margin: 10px 0; }
+        .weather-desc { font-size: 14px; opacity: 0.9; }
+
+        h2 { text-align: center; color: #333; margin-bottom: 20px; }
+        label { font-weight: bold; display: block; margin-top: 10px; color: #555; }
+        input, select { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; background: #25D366; color: white; border: none; padding: 12px; margin-top: 20px; border-radius: 5px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        button:hover { background: #128C7E; }
+    </style>
+</head>
+<body>
+
+<!-- Bloc Météo -->
+<div class="weather-card">
+    <h3 id="city-name">Météo en direct</h3>
+    <div class="weather-info" id="temp">Chargement...</div>
+    <div class="weather-desc" id="weather-desc">Obtention des données...</div>
+</div>
+
+<!-- Formulaire -->
+<div class="card">
+    <h2>Formulaire de Paiement</h2>
+    <form id="payForm">
+        <label for="nom">Nom Complet</label>
+        <input type="text" id="nom" required placeholder="Votre nom">
+
+        <label for="telephone">Votre Numéro Téléphone</label>
+        <input type="tel" id="telephone" required placeholder="Ex: +257 69000000">
+
+        <label for="montant">Montant</label>
+        <input type="number" id="montant" required placeholder="Ex: 5000">
+
+        <label for="methode">Moyen de Paiement</label>
+        <select id="methode">
+            <option value="Mobile Money">Mobile Money</option>
+            <option value="Carte Bancaire">Carte Bancaire</option>
+            <option value="Virement">Virement</option>
+        </select>
+
+        <button type="submit">Envoyer la demande sur WhatsApp</button>
+    </form>
+</div>
+
+<script>
+// 1. Script Météo (Exemple pour Bujumbura: lat = -3.38, lon = 29.36)
+// Pour changer de ville, remplacez les coordonnées latitude/longitude ci-dessous
+const lat = -3.38;
+const lon = 29.36;
+const ville = "Bujumbura";
+
+fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`)
+    .then(response => response.json())
+    .then(data => {
+        const temp = data.current_weather.temperature;
+        const code = data.current_weather.weathercode;
+
+        document.getElementById('city-name').innerText = `Météo à ${ville}`;
+        document.getElementById('temp').innerText = `${temp} °C`;
+        document.getElementById('weather-desc').innerText = getWeatherDescription(code);
+    })
+    .catch(() => {
+        document.getElementById('temp').innerText = "-- °C";
+        document.getElementById('weather-desc').innerText = "Impossible de charger la météo";
+    });
+
+function getWeatherDescription(code) {
+    if (code === 0) return "Ciel dégagé ☀️";
+    if (code >= 1 && code <= 3) return "Partiellement nuageux ⛅";
+    if (code >= 45 && code <= 48) return "Brouillard 🌫️";
+    if (code >= 51 && code <= 67) return "Pluie légère 🌧️";
+    if (code >= 80 && code <= 82) return "Averse de pluie 🌧️⚡";
+    if (code >= 95) return "Orage 🌩️";
+    return "Temps variable 🌤️";
+}
+
+// 2. Script WhatsApp
+document.getElementById('payForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    // N'oubliez pas de mettre votre vrai numéro WhatsApp ici (sans le +)
+    const monNumeroWhatsApp = "257XXXXXXXX"; 
+
+    const nom = document.getElementById('nom').value;
+    const clientTel = document.getElementById('telephone').value;
+    const montant = document.getElementById('montant').value;
+    const methode = document.getElementById('methode').value;
+
+    const message = `Bonjour ! Une nouvelle demande de paiement a été envoyée :%0A%0A` +
+                    `👤 *Nom :* ${encodeURIComponent(nom)}%0A` +
+                    `📞 *Tél :* ${encodeURIComponent(clientTel)}%0A` +
+                    `💰 *Montant :* ${encodeURIComponent(montant)}%0A` +
+                    `💳 *Méthode :* ${encodeURIComponent(methode)}`;
+
+    const url = `https://wa.me/${monNumeroWhatsApp}?text=${message}`;
+    window.open(url, '_blank');
+});
+</script>
+
+</body>
+</html>
